@@ -146,9 +146,9 @@ document.getElementById('backBtn').onclick=closeBook;
 document.getElementById('closeBtn').onclick=closeBook;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(data=>{if(!Array.isArray(data))throw new Error('Invalid books list');render(data);})
-  .catch(()=>render(FALLBACK_BOOKS));
+const DRIVE_URL='https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'1xtDa0VU4Y9rFXUhAI4BTuGQYPiCbp0y6' in parents and mimeType='application/pdf' and trashed=false")+'&fields=files(id,name)&orderBy=name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';fetch(DRIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(data=>{if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
+  .catch(()=>fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>render(FALLBACK_BOOKS)));
 </script>
 </body>
 </html>
