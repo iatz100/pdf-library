@@ -23,7 +23,7 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
 .frame-wrap{position:relative;flex:1;min-height:0;overflow:hidden}
 .frame-wrap iframe{position:absolute;left:0;top:-52px;width:100%;height:calc(100% + 52px);border:0}
 </style>
-</head>
+<script>(function(){var ACCESS_KEY='cmbd-degree-7f3a9c2e';var hashParams=new URLSearchParams(location.hash.replace(/^#/,''));var queryParams=new URLSearchParams(location.search);if(hashParams.get('k')===ACCESS_KEY||queryParams.get('k')===ACCESS_KEY){try{sessionStorage.setItem('cmbdAccess','1');}catch(e){}hashParams.delete('k');queryParams.delete('k');var h=hashParams.toString(),q=queryParams.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+(h?'#'+h:''));}})();</script></head>
 <body>
 <main>
   <header class="page"><h1>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</h1></header>
@@ -38,7 +38,7 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
   </header>
   <div class="frame-wrap"><iframe id="pdfFrame" title="" allow="autoplay"></iframe></div>
 </div>
-<script>const ACCESS_KEY='cmbd-degree-7f3a9c2e';const accessParams=new URLSearchParams(location.search);if(accessParams.get('k')!==ACCESS_KEY){document.body.innerHTML='<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:20px"><p style="font-size:18px;line-height:1.6;margin:0">এই পেজটি শুধু CampusMate BD অ্যাপ থেকে খোলা যাবে।</p><a href="https://campusmatebd.vercel.app/" style="display:inline-block;padding:8px 22px;border:1.5px solid #111827;border-radius:999px;background:transparent;color:#111827;font-size:15px;font-weight:600;text-decoration:none">অ্যাপ ডাউনলোড করুন</a></main>';throw new Error('Access key required');}accessParams.delete('k');const accessQuery=accessParams.toString();history.replaceState(null,'',location.pathname+(accessQuery?'?'+accessQuery:'')+location.hash);
+<script>let accessGranted=false;try{accessGranted=sessionStorage.getItem('cmbdAccess')==='1';}catch(e){}if(!accessGranted){document.body.innerHTML='<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:20px"><p style="font-size:18px;line-height:1.6;margin:0">এই পেজটি শুধু CampusMate BD অ্যাপ থেকে খোলা যাবে।</p><a href="https://campusmatebd.vercel.app/" style="display:inline-block;padding:8px 22px;border:1.5px solid #111827;border-radius:999px;background:transparent;color:#111827;font-size:15px;font-weight:600;text-decoration:none">অ্যাপ ডাউনলোড করুন</a></main>';throw new Error('Access key required');} 
 const FALLBACK_BOOKS = [
   {
     "id": "13u0lKHYpOG3-cAv2DK3CWFXywG8rH3EY",
