@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:#fff;color:#111;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{width:100%;max-width:480px;margin:0 auto;padding:0 16px 40px}
+header.page{padding:32px 0;text-align:center}
+header.page h1{margin:0;font-size:24px;line-height:1.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;list-style:none;margin:0;padding:0}
+.empty{margin:0;padding:48px 0;text-align:center;font-size:16px;color:#6b7280}
+.card{width:100%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:1px solid #d1d5db;border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.card:active{opacity:.6}
+.card span{font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.popup{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#fff}
+.popup.open{display:flex}
+.popup header{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d1d5db;padding:max(8px,env(safe-area-inset-top)) 12px 8px;flex-shrink:0}
+.popup h2{flex:1;min-width:0;margin:0;text-align:center;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.circle{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #d1d5db;background:transparent;color:#111;font-size:18px;line-height:1;cursor:pointer}
+.frame-wrap{position:relative;flex:1;min-height:0;overflow:hidden}
+.frame-wrap iframe{position:absolute;left:0;top:-52px;width:100%;height:calc(100% + 52px);border:0}
+</style>
+</head>
+<body>
+<main>
+  <header class="page"><h1>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</h1></header>
+  <ul class="grid" id="grid"></ul>
+  <p class="empty" id="empty" hidden>কোনো PDF নেই</p>
+</main>
+<div class="popup" id="popup" role="dialog" aria-modal="true">
+  <header>
+    <button class="circle" id="backBtn" aria-label="পেছনে যান">←</button>
+    <h2 id="popupTitle"></h2>
+    <button class="circle" id="closeBtn" aria-label="বন্ধ করুন">✕</button>
+  </header>
+  <div class="frame-wrap"><iframe id="pdfFrame" title="" allow="autoplay"></iframe></div>
+</div>
+<script>
+const FALLBACK_BOOKS = [
+  {
+    "id": "13u0lKHYpOG3-cAv2DK3CWFXywG8rH3EY",
+    "name": "Application-1 (1)"
+  },
+  {
+    "id": "1yu6KM7174MDYtUsHSWpcszfeJrmbcN2O",
+    "name": "english"
+  },
+  {
+    "id": "1GNnLEpOj1pL5YGFCL-4Wu42Onhmc3uDP",
+    "name": "Letter-1"
+  },
+  {
+    "id": "1sLH1Txm6VQYoO63ZTF3WmvGyk2mltIHV",
+    "name": "অর্থনীতি পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "1ONG4Rnxh5qB1Fw5K881l_u78EmH6n-XY",
+    "name": "অর্থনীতি ষষ্ঠ পত্র ইমরান"
+  },
+  {
+    "id": "1U1-o7UqdvnSt-Avfn7rlAjHYTtn6RQfj",
+    "name": "ইতিহাস ষষ্ঠ পত্র ইমরান"
+  },
+  {
+    "id": "11wkxfN_AC-LCzYxzzNRMUEIlaCP7T4sT",
+    "name": "ইতিহাস ৫ম পত্র ইমরান"
+  },
+  {
+    "id": "1LFQZToAAkLtZvzFBnyLZTJYgqEUDKta_",
+    "name": "ইসলাম স্টাডিজ পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "1D-oMkKJwHNYZHCoW2GHy6jiDhA8-NmLJ",
+    "name": "ইসলামের ইতিহাস ও সংস্কৃতি ৬ষ্ঠ পত্র ইমরান"
+  },
+  {
+    "id": "1xia3UjHNUU-KigfwERrfOhvMjt7H_naC",
+    "name": "ইসলামের স্টাডিজ ৬ষ্ঠ পত্র"
+  },
+  {
+    "id": "1zLi0HQDnEs7Lu9QKOM3TRkgi0Hfmy3fs",
+    "name": "ইসলামের ইতিহাস ও সংস্কৃতি পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "1RRrkKwWTKq_oyWmF0b0uHkKlNOpiBlGT",
+    "name": "দর্শন -ষষ্ঠ পত্র"
+  },
+  {
+    "id": "1tzo9loxCQV0ddNZwrj-eIe34rwQSpH4F",
+    "name": "দর্শন পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "100GXdQS8vwOauQcUdVya3A0Clsk8rLL6",
+    "name": "ভূগোল ও পরিবেশ - পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "1dL7LfWjprMFUKHBgujfrKUcruSRDEeCi",
+    "name": "ভূগোল ও পরিবেশ ষষ্ঠ পত্র ইমরান"
+  },
+  {
+    "id": "1ptoImWI-ryzAVD5bko9PT-yHooLQER8q",
+    "name": "রাষ্ট্রবিজ্ঞান ৫ম পত্র ইমরান"
+  },
+  {
+    "id": "1k_F0Y9vz0-1MRVGIfH2Dikl1apTOIB7J",
+    "name": "সমাজকর্ম পঞ্চম পত্র ইমরান 2"
+  },
+  {
+    "id": "1FiSU3Z0V3rvyZqCriM-WJCgL_OIjBOf5",
+    "name": "সমাজকর্ম ষষ্ঠ পত্র ইমরান"
+  },
+  {
+    "id": "1GU3Rw7UBHmT1po_mHIwCQ88nGsr3Uv1j",
+    "name": "সমাজবিজ্ঞান পঞ্চম পত্র ইমরান"
+  },
+  {
+    "id": "1NiClkI5r47y3UGW3RXcKKNQ8vh2xTQiG",
+    "name": "সমাজবিজ্ঞান ষষ্ঠ পত্র ইমরান"
+  }
+];
+const grid=document.getElementById('grid'),emptyEl=document.getElementById('empty'),popup=document.getElementById('popup'),
+titleEl=document.getElementById('popupTitle'),frame=document.getElementById('pdfFrame');
+const pdfIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="48" height="56"><path d="M8 2h22l10 10v40a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/><path d="M30 2v10h10z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/><rect x="6" y="30" width="36" height="14" fill="#dc2626"/><text x="24" y="41" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1">PDF</text></svg>`;
+function cleanName(n){return String(n||'').replace(/\.pdf$/i,'');}
+function render(books){
+  grid.innerHTML='';
+  emptyEl.hidden=books.length>0;
+  if(!books.length)return;
+  books.forEach(book=>{
+    const li=document.createElement('li'),btn=document.createElement('button');
+    btn.type='button';btn.className='card';btn.setAttribute('aria-label',cleanName(book.name));
+    btn.innerHTML=pdfIcon;const s=document.createElement('span');s.textContent=cleanName(book.name);btn.appendChild(s);
+    btn.onclick=()=>openBook(book);li.appendChild(btn);grid.appendChild(li);
+  });
+}
+function openBook(book){
+  titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
+  frame.src='https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview';
+  popup.classList.add('open');document.body.style.overflow='hidden';
+}
+function closeBook(){popup.classList.remove('open');frame.removeAttribute('src');document.body.style.overflow='';}
+document.getElementById('backBtn').onclick=closeBook;
+document.getElementById('closeBtn').onclick=closeBook;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(data=>{if(!Array.isArray(data))throw new Error('Invalid books list');render(data);})
+  .catch(()=>render(FALLBACK_BOOKS));
+</script>
+</body>
+</html>
