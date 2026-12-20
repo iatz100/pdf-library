@@ -12,7 +12,7 @@ header.page{padding:32px 0;text-align:center}
 header.page h1{margin:0;font-size:24px;line-height:1.4}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;list-style:none;margin:0;padding:0}
 .empty{margin:0;padding:48px 0;text-align:center;font-size:16px;color:#6b7280}
-.card{width:100%;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:1px solid #d1d5db;border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.card{width:100%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:1px solid #d1d5db;border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;font:inherit;color:inherit}
 .card:active{opacity:.6}
 .card span{font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .popup{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#fff}
@@ -123,7 +123,7 @@ const FALLBACK_BOOKS = [
 ];
 const grid=document.getElementById('grid'),emptyEl=document.getElementById('empty'),popup=document.getElementById('popup'),
 titleEl=document.getElementById('popupTitle'),frame=document.getElementById('pdfFrame');
-const pdfIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="58" height="68" style="width:58px;height:68px"><path d="M8 2h22l10 10v40a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/><path d="M30 2v10h10z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/><rect x="6" y="30" width="36" height="14" fill="#dc2626"/><text x="24" y="41" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1">PDF</text></svg>`;
+const pdfIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="48" height="56"><path d="M8 2h22l10 10v40a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/><path d="M30 2v10h10z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/><rect x="6" y="30" width="36" height="14" fill="#dc2626"/><text x="24" y="41" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1">PDF</text></svg>`;
 function cleanName(n){return String(n||'').replace(/\.pdf$/i,'');}
 function render(books){
   grid.innerHTML='';
