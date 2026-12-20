@@ -1,0 +1,53 @@
+name: Update books list
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-books:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch PDF list from Google Drive
+        env:
+          DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
+        run: |
+          python3 - << 'PY'
+          import json, os, urllib.parse, urllib.request
+
+          folder_id = "1xtDa0VU4Y9rFXUhAI4BTuGQYPiCbp0y6"
+          params = {
+              "q": f"'{folder_id}' in parents and mimeType='application/pdf' and trashed=false",
+              "fields": "files(id,name)",
+              "orderBy": "name",
+              "pageSize": "1000",
+              "key": os.environ["DRIVE_API_KEY"],
+          }
+          url = "https://www.googleapis.com/drive/v3/files?" + urllib.parse.urlencode(params)
+          with urllib.request.urlopen(url) as response:
+              data = json.load(response)
+          books = [{"id": f["id"], "name": f["name"]} for f in data.get("files", [])]
+          with open("books.json", "w", encoding="utf-8") as fh:
+              json.dump(books, fh, ensure_ascii=False, indent=2)
+              fh.write("\n")
+          print(f"Wrote {len(books)} books")
+          PY
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- books.json; then
+            echo "No changes"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add books.json
+            git commit -m "Update books list from Google Drive"
+            git push
+          fi
