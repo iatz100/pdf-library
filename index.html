@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" class="gate-pending">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.gate-pending{visibility:hidden}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:#fff;color:#111;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 main{width:100%;max-width:480px;margin:0 auto;padding:0 16px 40px}
 header.page{padding:32px 0;text-align:center}
@@ -38,7 +38,7 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
   </header>
   <div class="frame-wrap"><iframe id="pdfFrame" title="" allow="autoplay"></iframe></div>
 </div>
-<script>let accessGranted=false;try{accessGranted=sessionStorage.getItem('cmbdAccess')==='1';}catch(e){}if(!accessGranted){document.body.innerHTML='<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:20px"><p style="font-size:18px;line-height:1.6;margin:0">এই পেজটি শুধু CampusMate BD অ্যাপ থেকে খোলা যাবে।</p><a href="https://campusmatebd.vercel.app/" style="display:inline-block;padding:8px 22px;border:1.5px solid #111827;border-radius:999px;background:transparent;color:#111827;font-size:15px;font-weight:600;text-decoration:none">অ্যাপ ডাউনলোড করুন</a></main>';throw new Error('Access key required');} 
+<script>let accessGranted=false;try{accessGranted=sessionStorage.getItem('cmbdAccess')==='1';}catch(e){}if(!accessGranted){document.body.innerHTML='<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:20px"><p style="font-size:18px;line-height:1.6;margin:0">এই পেজটি শুধু CampusMate BD অ্যাপ থেকে খোলা যাবে।</p><a href="https://campusmatebd.vercel.app/" style="display:inline-block;padding:8px 22px;border:1.5px solid #111827;border-radius:999px;background:transparent;color:#111827;font-size:15px;font-weight:600;text-decoration:none">অ্যাপ ডাউনলোড করুন</a></main>';document.documentElement.classList.remove('gate-pending');throw new Error('Access key required');} 
 const FALLBACK_BOOKS = [
   {
     "id": "13u0lKHYpOG3-cAv2DK3CWFXywG8rH3EY",
@@ -125,7 +125,7 @@ const grid=document.getElementById('grid'),emptyEl=document.getElementById('empt
 titleEl=document.getElementById('popupTitle'),frame=document.getElementById('pdfFrame');
 const pdfIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="48" height="56"><path d="M8 2h22l10 10v40a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/><path d="M30 2v10h10z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/><rect x="6" y="30" width="36" height="14" fill="#dc2626"/><text x="24" y="41" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1">PDF</text></svg>`;
 function cleanName(n){return String(n||'').replace(/\.pdf$/i,'');}
-function render(books){
+function render(books){document.documentElement.classList.remove('gate-pending');
   grid.innerHTML='';
   emptyEl.hidden=books.length>0;
   if(!books.length)return;
