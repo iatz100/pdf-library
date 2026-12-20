@@ -138,10 +138,10 @@ function render(books){
 }
 let pdfHistoryPushed=false;function openBook(book){
   titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
-  frame.src='https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview';
+  frame.contentWindow.location.replace('https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview');
   if(!popup.classList.contains('open')){history.pushState({pdfOpen:true},'');pdfHistoryPushed=true;}popup.classList.add('open');document.body.style.overflow='hidden';
 }
-function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');frame.removeAttribute('src');document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',()=>{if(popup.classList.contains('open'))closeBook();});
+function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');try{frame.contentWindow.location.replace('about:blank');}catch(e){frame.removeAttribute('src');}document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',()=>{if(popup.classList.contains('open'))closeBook();});
 document.getElementById('backBtn').onclick=requestCloseBook;
 document.getElementById('closeBtn').onclick=requestCloseBook;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')requestCloseBook();});
