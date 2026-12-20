@@ -136,15 +136,15 @@ function render(books){
     btn.onclick=()=>openBook(book);li.appendChild(btn);grid.appendChild(li);
   });
 }
-function openBook(book){
+let pdfHistoryPushed=false;function openBook(book){
   titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
   frame.src='https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview';
-  popup.classList.add('open');document.body.style.overflow='hidden';
+  if(!popup.classList.contains('open')){history.pushState({pdfOpen:true},'');pdfHistoryPushed=true;}popup.classList.add('open');document.body.style.overflow='hidden';
 }
-function closeBook(){popup.classList.remove('open');frame.removeAttribute('src');document.body.style.overflow='';}
-document.getElementById('backBtn').onclick=closeBook;
-document.getElementById('closeBtn').onclick=closeBook;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook();});
+function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');frame.removeAttribute('src');document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',()=>{if(popup.classList.contains('open'))closeBook();});
+document.getElementById('backBtn').onclick=requestCloseBook;
+document.getElementById('closeBtn').onclick=requestCloseBook;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')requestCloseBook();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const DRIVE_URL='https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'1xtDa0VU4Y9rFXUhAI4BTuGQYPiCbp0y6' in parents and mimeType='application/pdf' and trashed=false")+'&fields=files(id,name)&orderBy=name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';fetch(DRIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
   .then(data=>{if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
