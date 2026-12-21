@@ -26,7 +26,7 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
 <script>(function(){var ACCESS_KEY='cmbd-degree-7f3a9c2e';var hashParams=new URLSearchParams(location.hash.replace(/^#/,''));var queryParams=new URLSearchParams(location.search);if(hashParams.get('k')===ACCESS_KEY||queryParams.get('k')===ACCESS_KEY){try{sessionStorage.setItem('cmbdAccess','1');}catch(e){}hashParams.delete('k');queryParams.delete('k');var h=hashParams.toString(),q=queryParams.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+(h?'#'+h:''));}})();</script></head>
 <body>
 <main>
-  <header class="page"><h1>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</h1></header>
+  <header class="page"><h1 id="pageTitle">ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</h1></header>
   <ul class="grid" id="grid"></ul>
   <p class="empty" id="empty" hidden>কোনো PDF নেই</p>
 </main>
@@ -121,34 +121,41 @@ const FALLBACK_BOOKS = [
     "name": "সমাজবিজ্ঞান ষষ্ঠ পত্র ইমরান"
   }
 ];
-const grid=document.getElementById('grid'),emptyEl=document.getElementById('empty'),popup=document.getElementById('popup'),
+const grid=document.getElementById('grid'),emptyEl=document.getElementById('empty'),pageTitleEl=document.getElementById('pageTitle'),popup=document.getElementById('popup'),
 titleEl=document.getElementById('popupTitle'),frame=document.getElementById('pdfFrame');
 const pdfIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="48" height="56"><path d="M8 2h22l10 10v40a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/><path d="M30 2v10h10z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/><rect x="6" y="30" width="36" height="14" fill="#dc2626"/><text x="24" y="41" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1">PDF</text></svg>`;
+const folderIcon=`<svg aria-hidden="true" viewBox="0 0 48 56" width="48" height="56"><path d="M5 15a2 2 0 0 1 2-2h11l4 5h19a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/><path d="M5 23h38v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#fcd34d" stroke="#d97706" stroke-width="1.5"/></svg>`;
+const ROOT_FOLDER_ID='1xtDa0VU4Y9rFXUhAI4BTuGQYPiCbp0y6',ROOT_TITLE='ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩',FOLDER_MIME='application/vnd.google-apps.folder';
+let currentFolder={id:ROOT_FOLDER_ID,name:ROOT_TITLE},loadToken=0;
 function cleanName(n){return String(n||'').replace(/\.pdf$/i,'');}
-function render(books){document.documentElement.classList.remove('gate-pending');
+function isFolder(item){return item.mimeType===FOLDER_MIME;}
+function render(items){document.documentElement.classList.remove('gate-pending');const books=[...items.filter(isFolder),...items.filter(item=>!isFolder(item))];
   grid.innerHTML='';
   emptyEl.hidden=books.length>0;
   if(!books.length)return;
   books.forEach(book=>{
     const li=document.createElement('li'),btn=document.createElement('button');
-    btn.type='button';btn.className='card';btn.setAttribute('aria-label',cleanName(book.name));
-    btn.innerHTML=pdfIcon;const s=document.createElement('span');s.textContent=cleanName(book.name);btn.appendChild(s);
-    btn.onclick=()=>openBook(book);li.appendChild(btn);grid.appendChild(li);
+    btn.type='button';btn.className='card';btn.setAttribute('aria-label',isFolder(book)?book.name:cleanName(book.name));
+    btn.innerHTML=isFolder(book)?folderIcon:pdfIcon;const s=document.createElement('span');s.textContent=isFolder(book)?book.name:cleanName(book.name);btn.appendChild(s);
+    btn.onclick=()=>{if(isFolder(book))openFolder(book);else openBook(book);};li.appendChild(btn);grid.appendChild(li);
   });
 }
 let pdfHistoryPushed=false;function openBook(book){
   titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
   frame.contentWindow.location.replace('https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview');
-  if(!popup.classList.contains('open')){history.pushState({pdfOpen:true},'');pdfHistoryPushed=true;}popup.classList.add('open');document.body.style.overflow='hidden';
+  if(!popup.classList.contains('open')){history.pushState({pdfOpen:true,folderId:currentFolder.id,folderName:currentFolder.name},'');pdfHistoryPushed=true;}popup.classList.add('open');document.body.style.overflow='hidden';
 }
-function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');try{frame.contentWindow.location.replace('about:blank');}catch(e){frame.removeAttribute('src');}document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',()=>{if(popup.classList.contains('open'))closeBook();});
+function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');try{frame.contentWindow.location.replace('about:blank');}catch(e){frame.removeAttribute('src');}document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',e=>{const state=e.state||{};if(popup.classList.contains('open')&&!state.pdfOpen)closeBook();const folderId=state.folderId||ROOT_FOLDER_ID,folderName=state.folderName||ROOT_TITLE;if(folderId!==currentFolder.id)showFolder({id:folderId,name:folderName});else if(pageTitleEl.textContent!==folderName)pageTitleEl.textContent=folderName;});
 document.getElementById('backBtn').onclick=requestCloseBook;
 document.getElementById('closeBtn').onclick=requestCloseBook;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')requestCloseBook();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-const DRIVE_URL='https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'1xtDa0VU4Y9rFXUhAI4BTuGQYPiCbp0y6' in parents and mimeType='application/pdf' and trashed=false")+'&fields=files(id,name)&orderBy=name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';fetch(DRIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(data=>{if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
-  .catch(()=>fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>render(FALLBACK_BOOKS)));
+function driveUrl(folderId){return 'https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+folderId+"' in parents and trashed=false and (mimeType='application/pdf' or mimeType='"+FOLDER_MIME+"')")+'&fields=files(id,name,mimeType)&orderBy=folder,name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';}
+function showFolder(folder){currentFolder={id:folder.id,name:folder.name};pageTitleEl.textContent=folder.name;grid.innerHTML='';emptyEl.hidden=true;const token=++loadToken,isRoot=folder.id===ROOT_FOLDER_ID;fetch(driveUrl(folder.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(data=>{if(token!==loadToken)return;if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
+  .catch(()=>{if(token!==loadToken)return;if(!isRoot){render([]);return;}fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(token!==loadToken)return;if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>{if(token===loadToken)render(FALLBACK_BOOKS);});});}
+function openFolder(folder){history.pushState({folderId:folder.id,folderName:folder.name},'');showFolder(folder);}
+history.replaceState({folderId:ROOT_FOLDER_ID,folderName:ROOT_TITLE},'');showFolder(currentFolder);
 </script>
 </body>
 </html>
