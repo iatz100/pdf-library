@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="bn" class="gate-pending">
 <head>
+  <link rel="preconnect" href="https://www.googleapis.com">
+  <link rel="preconnect" href="https://drive.google.com">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ডিগ্রি তৃতীয় বর্ষ ২০২২-২০২৩</title>
@@ -151,7 +153,7 @@ document.getElementById('closeBtn').onclick=requestCloseBook;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')requestCloseBook();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function driveUrl(folderId){return 'https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+folderId+"' in parents and trashed=false and (mimeType='application/pdf' or mimeType='"+FOLDER_MIME+"')")+'&fields=files(id,name,mimeType)&orderBy=folder,name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';}
-function showFolder(folder){currentFolder={id:folder.id,name:folder.name};pageTitleEl.textContent=folder.name;grid.innerHTML='';emptyEl.hidden=true;const token=++loadToken,isRoot=folder.id===ROOT_FOLDER_ID;fetch(driveUrl(folder.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+function showFolder(folder){currentFolder={id:folder.id,name:folder.name};pageTitleEl.textContent=folder.name;grid.innerHTML='';emptyEl.hidden=true;const token=++loadToken,isRoot=folder.id===ROOT_FOLDER_ID;if(isRoot)render(FALLBACK_BOOKS);fetch(driveUrl(folder.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
   .then(data=>{if(token!==loadToken)return;if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
   .catch(()=>{if(token!==loadToken)return;if(!isRoot){render([]);return;}fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(token!==loadToken)return;if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>{if(token===loadToken)render(FALLBACK_BOOKS);});});}
 function openFolder(folder){history.pushState({folderId:folder.id,folderName:folder.name},'');showFolder(folder);}
