@@ -24,6 +24,10 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
 .circle{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #d1d5db;background:transparent;color:#111;font-size:18px;line-height:1;cursor:pointer}
 .frame-wrap{position:relative;flex:1;min-height:0;overflow:hidden}
 .frame-wrap iframe{position:absolute;left:0;top:-52px;width:100%;height:calc(100% + 52px);border:0}
+.pdf-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;display:none}
+.pdf-page{margin:0 auto 8px;background:#fff}
+.pdf-page canvas{display:block;width:100%;height:auto}
+.pdf-msg{padding:48px 24px;text-align:center;font-size:16px;line-height:1.7}
 </style>
 <script>(function(){var ACCESS_KEY='cmbd-degree-7f3a9c2e';var hashParams=new URLSearchParams(location.hash.replace(/^#/,''));var queryParams=new URLSearchParams(location.search);if(hashParams.get('k')===ACCESS_KEY||queryParams.get('k')===ACCESS_KEY){try{sessionStorage.setItem('cmbdAccess','1');}catch(e){}hashParams.delete('k');queryParams.delete('k');var h=hashParams.toString(),q=queryParams.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+(h?'#'+h:''));}})();</script></head>
 <body>
@@ -38,7 +42,7 @@ header.page h1{margin:0;font-size:24px;line-height:1.4}
     <h2 id="popupTitle"></h2>
     <button class="circle" id="closeBtn" aria-label="বন্ধ করুন">✕</button>
   </header>
-  <div class="frame-wrap"><iframe id="pdfFrame" title="" allow="autoplay"></iframe></div>
+  <div class="frame-wrap"><div class="pdf-scroll" id="pdfScroll"></div><iframe id="pdfFrame" title="" allow="autoplay"></iframe></div>
 </div>
 <script>let accessGranted=false;try{accessGranted=sessionStorage.getItem('cmbdAccess')==='1';}catch(e){}if(!accessGranted){document.body.innerHTML='<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:20px"><p style="font-size:18px;line-height:1.6;margin:0">এই পেজটি শুধু CampusMate BD অ্যাপ থেকে খোলা যাবে।</p><a href="https://campusmatebd.vercel.app/" style="display:inline-block;padding:8px 22px;border:1.5px solid #111827;border-radius:999px;background:transparent;color:#111827;font-size:15px;font-weight:600;text-decoration:none">অ্যাপ ডাউনলোড করুন</a></main>';document.documentElement.classList.remove('gate-pending');throw new Error('Access key required');} 
 const FALLBACK_BOOKS = [
@@ -133,7 +137,7 @@ function cleanName(n){return String(n||'').replace(/\.pdf$/i,'');}
 function isFolder(item){return item.mimeType===FOLDER_MIME;}
 function render(items){document.documentElement.classList.remove('gate-pending');const books=[...items.filter(isFolder),...items.filter(item=>!isFolder(item))];
   grid.innerHTML='';
-  emptyEl.hidden=books.length>0;
+  emptyEl.textContent='কোনো PDF নেই';emptyEl.hidden=books.length>0;
   if(!books.length)return;
   books.forEach(book=>{
     const li=document.createElement('li'),btn=document.createElement('button');
@@ -142,20 +146,116 @@ function render(items){document.documentElement.classList.remove('gate-pending')
     btn.onclick=()=>{if(isFolder(book))openFolder(book);else openBook(book);};li.appendChild(btn);grid.appendChild(li);
   });
 }
+// Offline preview: first online open saves the book; later opens render from IndexedDB.
+if(accessGranted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const pdfScroll=document.getElementById('pdfScroll');
+let bookToken=0,pdfDoc=null,pageObserver=null,pdfJsPromise=null;
+const PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function cachedListing(id){if(!accessGranted)return null;try{const v=JSON.parse(localStorage.getItem('degreepdf-listing:'+id)||'null');return Array.isArray(v)?v:null;}catch(e){return null;}}
+function saveListing(id,files){if(!accessGranted)return;try{localStorage.setItem('degreepdf-listing:'+id,JSON.stringify(files));}catch(e){}}
+function idbOpen(){return new Promise((resolve,reject)=>{const req=indexedDB.open('degreepdf-offline',1);req.onupgradeneeded=()=>req.result.createObjectStore('books',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function idbGet(id){return idbOpen().then(db=>new Promise((resolve,reject)=>{const req=db.transaction('books','readonly').objectStore('books').get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);}));}
+function idbPut(book,blob){return idbOpen().then(db=>new Promise((resolve,reject)=>{const req=db.transaction('books','readwrite').objectStore('books').put({id:book.id,title:book.name,blob:blob,savedAt:Date.now()});req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error);}));}
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  if(pdfJsPromise)return pdfJsPromise;
+  pdfJsPromise=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src=PDFJS_BASE+'pdf.min.js';
+    s.onload=()=>{
+      fetch(PDFJS_BASE+'pdf.worker.min.js').then(r=>r.text()).then(code=>{pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));}).catch(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';}).then(resolve);
+    };
+    s.onerror=()=>{pdfJsPromise=null;reject(new Error('pdf.js'));};
+    document.head.appendChild(s);
+  });
+  return pdfJsPromise;
+}
+async function downloadBook(book){
+  const key=new URL(driveUrl(ROOT_FOLDER_ID)).searchParams.get('key');
+  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(book.id)+'?alt=media&key='+encodeURIComponent(key));
+  if(!r.ok)throw new Error('download '+r.status);
+  const blob=await r.blob();
+  const head=await blob.slice(0,4).text();
+  if(head!=='%PDF')throw new Error('not a pdf');
+  return blob;
+}
+function renderPage(div,doc,width){
+  if(div.dataset.state)return;
+  div.dataset.state='1';
+  doc.getPage(Number(div.dataset.page)).then(page=>{
+    const base=page.getViewport({scale:1});
+    let dpr=Math.min(window.devicePixelRatio||1,2);
+    if(width*dpr>1800)dpr=1800/width;
+    const vp=page.getViewport({scale:(width/base.width)*dpr});
+    const canvas=document.createElement('canvas');
+    canvas.width=vp.width;canvas.height=vp.height;
+    div.appendChild(canvas);
+    return page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+  }).catch(()=>{div.dataset.state='';});
+}
+async function renderPdf(blob,token){
+  await loadPdfJs();
+  const buf=await blob.arrayBuffer();
+  const doc=await pdfjsLib.getDocument({data:buf,cMapUrl:PDFJS_BASE+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_BASE+'standard_fonts/'}).promise;
+  if(token!==bookToken){doc.destroy();return;}
+  if(pdfDoc)pdfDoc.destroy();
+  pdfDoc=doc;
+  pdfScroll.innerHTML='';
+  pdfScroll.scrollTop=0;
+  const width=pdfScroll.clientWidth;
+  if(pageObserver)pageObserver.disconnect();
+  pageObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{if(en.isIntersecting)renderPage(en.target,doc,width);});},{root:pdfScroll,rootMargin:'800px 0px'});
+  for(let i=1;i<=doc.numPages;i++){
+    const page=await doc.getPage(i);
+    if(token!==bookToken)return;
+    const vp=page.getViewport({scale:1});
+    const div=document.createElement('div');
+    div.className='pdf-page';
+    div.dataset.page=i;
+    div.style.aspectRatio=vp.width+' / '+vp.height;
+    pdfScroll.appendChild(div);
+    pageObserver.observe(div);
+  }
+}
+function showOfflineMsg(){pdfScroll.innerHTML='<div class="pdf-msg">এই বইটি অফলাইনে দেখতে প্রথমে ইন্টারনেট সংযোগে একবার খুলুন।</div>';}
+function fallbackBook(book){
+  pdfScroll.style.display='none';
+  pdfScroll.innerHTML='';
+  frame.style.display='';
+  frame.contentWindow.location.replace('https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview');
+}
+async function showBook(book,token){
+  let saved=null;
+  try{saved=await idbGet(book.id);}catch(e){}
+  if(token!==bookToken)return;
+  if(saved&&saved.blob){
+    try{await renderPdf(saved.blob,token);return;}
+    catch(e){if(token!==bookToken)return;if(!navigator.onLine){showOfflineMsg();return;}}
+  }
+  if(!navigator.onLine){showOfflineMsg();return;}
+  try{
+    const blob=await downloadBook(book);
+    if(token!==bookToken)return;
+    try{await idbPut(book,blob);}catch(e){}
+    await renderPdf(blob,token);
+  }catch(e){
+    if(token===bookToken)fallbackBook(book);
+  }
+}
 let pdfHistoryPushed=false;function openBook(book){
   titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
-  frame.contentWindow.location.replace('https://drive.google.com/file/d/'+encodeURIComponent(book.id)+'/preview');
-  if(!popup.classList.contains('open')){history.pushState({pdfOpen:true,folderId:currentFolder.id,folderName:currentFolder.name},'');pdfHistoryPushed=true;}popup.classList.add('open');document.body.style.overflow='hidden';
+  const token=++bookToken;frame.style.display='none';try{frame.contentWindow.location.replace('about:blank');}catch(e){}pdfScroll.innerHTML='';pdfScroll.style.display='block';
+  if(!popup.classList.contains('open')){history.pushState({pdfOpen:true,folderId:currentFolder.id,folderName:currentFolder.name},'');pdfHistoryPushed=true;}popup.classList.add('open');showBook(book,token);document.body.style.overflow='hidden';
 }
-function closeBook(){if(!popup.classList.contains('open'))return;popup.classList.remove('open');try{frame.contentWindow.location.replace('about:blank');}catch(e){frame.removeAttribute('src');}document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',e=>{const state=e.state||{};if(popup.classList.contains('open')&&!state.pdfOpen)closeBook();const folderId=state.folderId||ROOT_FOLDER_ID,folderName=state.folderName||ROOT_TITLE;if(folderId!==currentFolder.id)showFolder({id:folderId,name:folderName});else if(pageTitleEl.textContent!==folderName)pageTitleEl.textContent=folderName;});
+function closeBook(){bookToken++;if(pageObserver)pageObserver.disconnect();if(pdfDoc){pdfDoc.destroy();pdfDoc=null;}pdfScroll.innerHTML='';pdfScroll.style.display='none';frame.style.display='';if(!popup.classList.contains('open'))return;popup.classList.remove('open');try{frame.contentWindow.location.replace('about:blank');}catch(e){frame.removeAttribute('src');}document.body.style.overflow='';pdfHistoryPushed=false;}function requestCloseBook(){if(popup.classList.contains('open')&&pdfHistoryPushed){history.back();}else{closeBook();}}window.addEventListener('popstate',e=>{const state=e.state||{};if(popup.classList.contains('open')&&!state.pdfOpen)closeBook();const folderId=state.folderId||ROOT_FOLDER_ID,folderName=state.folderName||ROOT_TITLE;if(folderId!==currentFolder.id)showFolder({id:folderId,name:folderName});else if(pageTitleEl.textContent!==folderName)pageTitleEl.textContent=folderName;});
 document.getElementById('backBtn').onclick=requestCloseBook;
 document.getElementById('closeBtn').onclick=requestCloseBook;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')requestCloseBook();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function driveUrl(folderId){return 'https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+folderId+"' in parents and trashed=false and (mimeType='application/pdf' or mimeType='"+FOLDER_MIME+"')")+'&fields=files(id,name,mimeType)&orderBy=folder,name&pageSize=1000&key=AIzaSyCfpOCizmkDAIKlf1pw6q0SNOTjEL4I6S0';}
-function showFolder(folder){currentFolder={id:folder.id,name:folder.name};pageTitleEl.textContent=folder.name;grid.innerHTML='';emptyEl.hidden=true;const token=++loadToken,isRoot=folder.id===ROOT_FOLDER_ID;if(isRoot)render(FALLBACK_BOOKS);fetch(driveUrl(folder.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(data=>{if(token!==loadToken)return;if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');render(data.files);})
-  .catch(()=>{if(token!==loadToken)return;if(!isRoot){render([]);return;}fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(token!==loadToken)return;if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>{if(token===loadToken)render(FALLBACK_BOOKS);});});}
+function showFolder(folder){currentFolder={id:folder.id,name:folder.name};pageTitleEl.textContent=folder.name;grid.innerHTML='';emptyEl.hidden=true;const token=++loadToken,isRoot=folder.id===ROOT_FOLDER_ID;const cached=cachedListing(folder.id);if(cached)render(cached);else if(isRoot)render(FALLBACK_BOOKS);fetch(driveUrl(folder.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(data=>{if(token!==loadToken)return;if(!data||!Array.isArray(data.files))throw new Error('Invalid Drive list');saveListing(folder.id,data.files);render(data.files);})
+  .catch(()=>{if(token!==loadToken)return;if(cached)return;if(!isRoot){render([]);if(!navigator.onLine)emptyEl.textContent='ইন্টারনেট সংযোগে একবার খুললে অফলাইনে দেখা যাবে।';return;}fetch('books.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{if(token!==loadToken)return;if(!Array.isArray(data))throw new Error('Invalid books list');render(data);}).catch(()=>{if(token===loadToken)render(FALLBACK_BOOKS);});});}
 function openFolder(folder){history.pushState({folderId:folder.id,folderName:folder.name},'');showFolder(folder);}
 history.replaceState({folderId:ROOT_FOLDER_ID,folderName:ROOT_TITLE},'');showFolder(currentFolder);
 </script>
