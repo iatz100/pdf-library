@@ -233,14 +233,8 @@ async function showBook(book,token){
     catch(e){if(token!==bookToken)return;if(!navigator.onLine){showOfflineMsg();return;}}
   }
   if(!navigator.onLine){showOfflineMsg();return;}
-  try{
-    const blob=await downloadBook(book);
-    if(token!==bookToken)return;
-    try{await idbPut(book,blob);}catch(e){}
-    await renderPdf(blob,token);
-  }catch(e){
-    if(token===bookToken)fallbackBook(book);
-  }
+  fallbackBook(book);
+  try{const blob=await downloadBook(book);await idbPut(book,blob);}catch(e){}
 }
 let pdfHistoryPushed=false;function openBook(book){
   titleEl.textContent=cleanName(book.name);frame.title=cleanName(book.name);
